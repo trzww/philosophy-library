@@ -1,83 +1,29 @@
-const books = [
-  {id:"meditations",title:"Meditations",author:"Marcus Aurelius",category:"Stoicism",tag:"stoicism",year:"c. 180 AD",symbol:"✧",cover:"#34382f",ink:"#e5dfc9",description:"Private reflections from a Roman emperor on self-command, virtue, mortality, and meeting life with a steady mind.",url:"https://www.gutenberg.org/ebooks/2680",availability:"Free public-domain edition · Read online at Project Gutenberg.",note:"This classic is in the public domain. The reading link opens the free Project Gutenberg edition."},
-  {id:"republic",title:"The Republic",author:"Plato",category:"Ancient philosophy",tag:"classics",year:"c. 375 BC",symbol:"◉",cover:"#3a3027",ink:"#e8d7bd",description:"A foundational dialogue exploring justice, the ideal city, education, truth, and what it means to live well.",url:"https://www.gutenberg.org/ebooks/1497",availability:"Free public-domain edition · Read online at Project Gutenberg.",note:"This classic is in the public domain. The reading link opens a free public-domain translation."},
-  {id:"problems",title:"The Problems of Philosophy",author:"Bertrand Russell",category:"Epistemology",tag:"classics",year:"1912",symbol:"◇",cover:"#28343a",ink:"#dce4df",description:"A clear introduction to philosophical questions about appearance and reality, knowledge, truth, and the limits of certainty.",url:"https://www.gutenberg.org/ebooks/5827",availability:"Free public-domain edition · Read online at Project Gutenberg.",note:"This work is available in a free public-domain edition."},
-  {id:"sophies-world",title:"Sophie's World",author:"Jostein Gaarder",category:"Philosophy & fiction",tag:"classics",year:"1991",symbol:"∞",cover:"#34304a",ink:"#e0d9ee",description:"A novel that introduces the history of philosophy through a mysterious course sent to a teenager.",url:"https://openlibrary.org/search?q=Sophie%27s+World+Jostein+Gaarder",availability:"Copyrighted book · Find a library copy or legal lending edition.",note:"This book is copyrighted, so this library links to catalogue and lending options rather than hosting a free full text."},
-  {id:"stranger",title:"The Stranger",author:"Albert Camus",category:"Existentialism",tag:"existentialism",year:"1942",symbol:"☼",cover:"#514034",ink:"#f0dfc8",description:"A spare, unsettling novel about alienation, social expectations, meaning, and the absurd.",url:"https://openlibrary.org/search?q=The+Stranger+Albert+Camus",availability:"Copyrighted book · Find a library copy or legal lending edition.",note:"This book is copyrighted, so this library links to catalogue and lending options rather than hosting a free full text."}
-];
-const $ = selector => document.querySelector(selector);
-const grid=$("#bookGrid"), search=$("#searchInput"), empty=$("#emptyState"), count=$("#visibleCount"), dialog=$("#bookDialog");
-let filter="all", showSaved=false, activeBook=null;
-let saved=[];
-try { saved=JSON.parse(localStorage.getItem("thinking-room-saved")||"[]"); if(!Array.isArray(saved)) saved=[]; } catch { saved=[]; }
-function updateSaved(){
-  try { localStorage.setItem("thinking-room-saved",JSON.stringify(saved)); } catch {}
-  $("#savedCount").textContent=saved.length;
-  $("#savedToggle").setAttribute("aria-pressed",String(showSaved));
-}
-function coverMarkup(book, extraClass=""){
-  return `<div class="cover ${extraClass}" style="--cover:${book.cover};--cover-ink:${book.ink}"><div class="cover-inner"><div class="cover-author">${book.author}</div><div class="cover-rule"></div><div class="cover-title">${book.title}</div><div class="cover-symbol">${book.symbol}</div><div class="cover-rule"></div><div class="cover-author">THE THINKING ROOM</div></div></div>`;
-}
-function render(){
-  const query=search.value.trim().toLowerCase();
-  const visible=books.filter(book=>
-    (filter==="all"||book.tag===filter) &&
-    (!showSaved||saved.includes(book.id)) &&
-    (!query||[book.title,book.author,book.category,book.description].join(" ").toLowerCase().includes(query))
-  );
-  grid.innerHTML=visible.map(book=>`<article class="book-card" tabindex="0" role="button" aria-label="View ${book.title}" data-id="${book.id}">
-    ${coverMarkup(book)}
-    <div class="card-meta"><div class="card-category">${book.category}</div><div class="card-title">${book.title}</div><div class="card-author">${book.author}</div>
-    <div class="card-bottom"><span>${book.year}</span><span>${saved.includes(book.id)?'<span class="saved-star">★</span>':'DETAILS'} <span class="arrow">↗</span></span></div></div></article>`).join("");
-  empty.hidden=visible.length>0;
-  count.textContent=String(visible.length).padStart(2,"0");
-  $(".library-foot span:first-child").textContent=`01 — ${String(books.length).padStart(2,"0")}`;
-}
-function openBook(id){
-  activeBook=books.find(book=>book.id===id);
-  if(!activeBook)return;
-  $("#dialogCover").outerHTML=coverMarkup(activeBook,"dialog-cover").replace("<div class=\"cover dialog-cover\"","<div id=\"dialogCover\" class=\"cover dialog-cover\"");
-  $("#dialogCategory").textContent=activeBook.category;
-  $("#dialogTitle").textContent=activeBook.title;
-  $("#dialogAuthor").textContent=activeBook.author;
-  $("#dialogDescription").textContent=activeBook.description;
-  $("#dialogAvailability").textContent=activeBook.availability;
-  $("#readButton").href=activeBook.url;
-  $("#copyrightNote").textContent=activeBook.note;
-  updateSaveButton();
-  dialog.showModal();
-}
-function updateSaveButton(){
-  $("#dialogSave").textContent=saved.includes(activeBook.id)?"✓ Saved to my list":"＋ Save to my list";
-}
-grid.addEventListener("click",event=>{
-  const card=event.target.closest(".book-card");
-  if(card)openBook(card.dataset.id);
-});
-grid.addEventListener("keydown",event=>{
-  const card=event.target.closest(".book-card");
-  if(card&&(event.key==="Enter"||event.key===" ")){event.preventDefault();openBook(card.dataset.id);}
-});
-$("#dialogSave").addEventListener("click",()=>{
-  if(!activeBook)return;
-  saved=saved.includes(activeBook.id)?saved.filter(id=>id!==activeBook.id):[...saved,activeBook.id];
-  updateSaved();updateSaveButton();render();
-});
-$("#dialogClose").addEventListener("click",()=>dialog.close());
-dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
-document.querySelectorAll(".filter").forEach(button=>button.addEventListener("click",()=>{
-  filter=button.dataset.filter;
-  document.querySelectorAll(".filter").forEach(item=>item.classList.toggle("active",item===button));
-  render();
-}));
-search.addEventListener("input",render);
-$("#savedToggle").addEventListener("click",()=>{
-  showSaved=!showSaved;
-  $("#savedToggle span:first-child").textContent=showSaved?"Show all":"Saved";
-  document.querySelectorAll(".filter").forEach(item=>item.classList.toggle("active",item.dataset.filter==="all"&&!showSaved));
-  render();$("#library").scrollIntoView({behavior:"smooth"});
-});
-document.addEventListener("keydown",event=>{
-  if(event.key==="/"&&document.activeElement!==search&&!dialog.open){event.preventDefault();search.focus();}
-});
-updateSaved();render();
+const books=[
+{id:"meditations",title:"Meditations",author:"Marcus Aurelius",category:"Stoicism",tag:"stoicism",year:"c. 180 AD",symbol:"✧",cover:"#34382f",ink:"#e5dfc9",description:"Private reflections from a Roman emperor on self-command, virtue, mortality, and meeting life with a steady mind.",url:"https://raw.githubusercontent.com/GITenberg/Meditations_2680/master/2680.txt"},
+{id:"republic",title:"The Republic",author:"Plato",category:"Ancient philosophy",tag:"classics",year:"c. 375 BC",symbol:"◉",cover:"#3a3027",ink:"#e8d7bd",description:"A foundational dialogue exploring justice, the ideal city, education, truth, and what it means to live well.",url:"https://www.gutenberg.org/cache/epub/1497/pg1497.txt"},
+{id:"problems",title:"The Problems of Philosophy",author:"Bertrand Russell",category:"Epistemology",tag:"classics",year:"1912",symbol:"◇",cover:"#28343a",ink:"#dce4df",description:"A clear introduction to appearance and reality, knowledge, truth, and the limits of certainty.",url:"https://raw.githubusercontent.com/GITenberg/The-Problems-of-Philosophy_5827/master/5827.txt"},
+{id:"sophies-world",title:"Sophie's World",author:"Jostein Gaarder",category:"Philosophy & fiction",tag:"classics",year:"1991",symbol:"∞",cover:"#34304a",ink:"#e0d9ee",description:"A novel that introduces the history of philosophy through a mysterious course sent to a teenager.",unavailable:true},
+{id:"stranger",title:"The Stranger",author:"Albert Camus",category:"Existentialism",tag:"existentialism",year:"1942",symbol:"☼",cover:"#514034",ink:"#f0dfc8",description:"A spare, unsettling novel about alienation, social expectations, meaning, and the absurd.",unavailable:true}];
+const $=s=>document.querySelector(s),grid=$("#bookGrid"),search=$("#searchInput"),empty=$("#emptyState"),count=$("#visibleCount"),dialog=$("#bookDialog");
+let filter="all",showSaved=false,activeBook=null,saved=[],progress={},recent=[],pagesByBook={},readerBook=null,page=0;
+try{saved=JSON.parse(localStorage.getItem("thinking-room-saved")||"[]");if(!Array.isArray(saved))saved=[]}catch{saved=[]}
+try{let d=JSON.parse(localStorage.getItem("thinking-room-reading")||"{}");progress=d.progress||{};recent=d.recent||[]}catch{}
+function persist(){try{localStorage.setItem("thinking-room-reading",JSON.stringify({progress,recent}))}catch{}}
+function cover(b,extra){return '<div class="cover '+(extra||'')+'" style="--cover:'+b.cover+';--cover-ink:'+b.ink+'"><div class="cover-inner"><div class="cover-author">'+b.author+'</div><div class="cover-rule"></div><div class="cover-title">'+b.title+'</div><div class="cover-symbol">'+b.symbol+'</div><div class="cover-rule"></div><div class="cover-author">THE THINKING ROOM</div></div></div>'}
+function ago(t){let m=Math.max(0,Math.floor((Date.now()-t)/60000));if(m<1)return"Just now";if(m<60)return m+" min"+(m===1?"":"s")+" ago";let h=Math.floor(m/60);if(h<24)return h+" hr"+(h===1?"":"s")+" ago";return Math.floor(h/24)===1?"Yesterday":Math.floor(h/24)+" days ago"}
+function recentShelf(){let ids=recent.filter(id=>books.some(b=>b.id===id)).sort((a,b)=>(progress[b]?.lastOpened||0)-(progress[a]?.lastOpened||0));$("#continueSection").hidden=!ids.length;$("#continueRow").innerHTML=ids.map(id=>{let b=books.find(x=>x.id===id),p=progress[id]||{},pct=p.total?Math.round((p.page+1)/p.total*100):0;return '<button class="continue-card" data-id="'+id+'">'+cover(b,"mini-cover")+'<span class="continue-copy"><strong>'+b.title+'</strong><small>'+ago(p.lastOpened||Date.now())+'</small><span class="mini-progress"><i style="width:'+pct+'%"></i></span><small>'+pct+'% read</small></span></button>'}).join("")}
+function render(){let q=search.value.trim().toLowerCase(),list=books.filter(b=>(filter==="all"||b.tag===filter)&&(!showSaved||saved.includes(b.id))&&(!q||[b.title,b.author,b.category,b.description].join(" ").toLowerCase().includes(q)));grid.innerHTML=list.map(b=>'<article class="book-card" tabindex="0" role="button" data-id="'+b.id+'">'+cover(b)+'<div class="card-meta"><div class="card-category">'+b.category+'</div><div class="card-title">'+b.title+'</div><div class="card-author">'+b.author+'</div><div class="card-bottom"><span>'+b.year+'</span><span>'+(saved.includes(b.id)?'★':'OPEN')+' <span class="arrow">↗</span></span></div></div></article>').join("");empty.hidden=list.length>0;count.textContent=String(list.length).padStart(2,"0");$(".library-foot span:first-child").textContent="01 — "+String(books.length).padStart(2,"0");recentShelf()}
+function updateSave(){if(activeBook)$("#dialogSave").textContent=saved.includes(activeBook.id)?"✓ Saved to my list":"＋ Save to my list"}
+function openBook(id){activeBook=books.find(b=>b.id===id);if(!activeBook)return;$("#dialogCover").outerHTML=cover(activeBook,"dialog-cover").replace('<div class="cover dialog-cover"','<div id="dialogCover" class="cover dialog-cover"');$("#dialogCategory").textContent=activeBook.category;$("#dialogTitle").textContent=activeBook.title;$("#dialogAuthor").textContent=activeBook.author;$("#dialogDescription").textContent=activeBook.description;$("#dialogAvailability").textContent=activeBook.unavailable?"This copyrighted title is not licensed for full in-app reading yet.":"Read the complete book here, inside The Thinking Room.";$("#readButton").hidden=!!activeBook.unavailable;$("#copyrightNote").textContent=activeBook.unavailable?"We’ll add it when an authorised digital edition is available.":"Public-domain text edition.";updateSave();dialog.showModal()}
+async function startReading(book){if(book.unavailable)return;$("#readerTitle").textContent=book.title;$("#readerAuthor").textContent=book.author;$("#readerStatus").textContent="Loading…";$("#readerText").innerHTML="";$("#readerDialog").showModal();let old=progress[book.id]||{};recent=[book.id].concat(recent.filter(x=>x!==book.id));progress[book.id]=Object.assign({},old,{lastOpened:Date.now()});persist();recentShelf();try{let res=await fetch(book.url);if(!res.ok)throw Error();let raw=(await res.text()).replace(/\r/g,"").replace(/^.*\*\*\* START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[^\n]*\*\*\*\s*/is,"").replace(/\s*\*\*\* END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[\s\S]*$/i,"").trim();let paras=raw.split(/\n\s*\n/).map(x=>x.replace(/\n/g," ").replace(/\s+/g," ").trim()).filter(Boolean),pages=[],part=[],size=0;for(let p of paras){if(size+p.length>2800&&part.length){pages.push(part);part=[];size=0}part.push(p);size+=p.length}if(part.length)pages.push(part);pagesByBook[book.id]=pages;readerBook=book;page=Math.min(old.page||0,pages.length-1);showPage()}catch(e){$("#readerText").innerHTML="<p>Couldn’t load this book. Check your connection and try again.</p>";$("#readerStatus").textContent="Unable to load"}}
+function showPage(){let pgs=pagesByBook[readerBook.id],parts=pgs[page]||[];$("#readerText").innerHTML=parts.map(p=>/^(BOOK [IVXLC]+\.?|CHAPTER [IVXLC0-9]+\.?|[A-Z][A-Z\s:—-]{5,})$/.test(p)&&p.length<90?"<h2>"+p+"</h2>":"<p>"+p+"</p>").join("");let pct=Math.round((page+1)/pgs.length*100);$("#readerProgress").style.width=pct+"%";$("#readerPageLabel").textContent=(page+1)+" / "+pgs.length;$("#readerStatus").textContent=pct+"% read";$("#readerPrev").disabled=page===0;$("#readerNext").disabled=page===pgs.length-1;progress[readerBook.id]={page:page,total:pgs.length,lastOpened:Date.now()};persist();recentShelf();$("#readerContent").scrollTop=0}
+grid.addEventListener("click",e=>{let c=e.target.closest(".book-card");if(c)openBook(c.dataset.id)});grid.addEventListener("keydown",e=>{let c=e.target.closest(".book-card");if(c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openBook(c.dataset.id)}});
+$("#continueRow").addEventListener("click",e=>{let c=e.target.closest(".continue-card");if(c)startReading(books.find(b=>b.id===c.dataset.id))});$("#readButton").addEventListener("click",()=>{if(activeBook){dialog.close();startReading(activeBook)}});
+$("#readerPrev").addEventListener("click",()=>{if(page>0){page--;showPage()}});$("#readerNext").addEventListener("click",()=>{if(readerBook&&page<pagesByBook[readerBook.id].length-1){page++;showPage()}});
+$("#readerClose").addEventListener("click",()=>{$("#readerDialog").close();recentShelf()});$("#readerDialog").addEventListener("click",e=>{if(e.target===$("#readerDialog"))$("#readerDialog").close()});
+$("#dialogSave").addEventListener("click",()=>{if(!activeBook)return;saved=saved.includes(activeBook.id)?saved.filter(x=>x!==activeBook.id):saved.concat(activeBook.id);try{localStorage.setItem("thinking-room-saved",JSON.stringify(saved))}catch{}updateSave();render()});
+$("#dialogClose").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});
+document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));render()}));search.addEventListener("input",render);
+$("#savedToggle").addEventListener("click",()=>{showSaved=!showSaved;$("#savedToggle span:first-child").textContent=showSaved?"Show all":"Saved";render();$("#library").scrollIntoView({behavior:"smooth"})});
+document.addEventListener("keydown",e=>{if(e.key==="/"&&document.activeElement!==search&&!dialog.open&&!$("#readerDialog").open){e.preventDefault();search.focus()}if($("#readerDialog").open&&e.key==="ArrowRight"&&!$("#readerNext").disabled)$("#readerNext").click();if($("#readerDialog").open&&e.key==="ArrowLeft"&&!$("#readerPrev").disabled)$("#readerPrev").click()});
+$("#savedCount").textContent=saved.length;render();
