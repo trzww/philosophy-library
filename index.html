@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11110f">
+  <meta name="description" content="A quiet, curated library for philosophy. Read timeless ideas without noise.">
+  <title>The Thinking Room — A Philosophy Library</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="grain"></div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="The Thinking Room home"><span class="brand-mark">T.</span><span>THE THINKING ROOM</span></a>
+    <nav class="desktop-nav" aria-label="Main navigation">
+      <a href="#library">Library</a><a href="#about">About</a>
+    </nav>
+    <button class="saved-toggle" id="savedToggle" aria-pressed="false"><span>Saved</span><span class="saved-count" id="savedCount">0</span></button>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="eyebrow"><span class="eyebrow-line"></span> AN OPEN PHILOSOPHY LIBRARY</div>
+      <h1>Think deeper.<br><em>Live deliberately.</em></h1>
+      <p class="hero-copy">A quiet place for timeless ideas. Explore the questions that have shaped how we see ourselves, the world, and everything in between.</p>
+      <a class="hero-link" href="#library">Explore the library <span>↘</span></a>
+      <div class="hero-note"><span class="note-dot"></span> NO NOISE. JUST IDEAS.</div>
+      <div class="hero-ornament" aria-hidden="true"><span>知</span><i></i><b></b></div>
+    </section>
+
+    <section class="quote-strip" aria-label="A thought to begin with">
+      <span class="quote-mark">“</span>
+      <p>The happiness of your life depends upon the quality of your thoughts.</p>
+      <span class="quote-author">— MARCUS AURELIUS</span>
+    </section>
+
+    <section class="library-section" id="library">
+      <div class="section-heading">
+        <div><div class="eyebrow">THE COLLECTION</div><h2>Find your next <em>thought.</em></h2></div>
+        <div class="collection-count"><span id="visibleCount">05</span> BOOKS <span class="count-divider">/</span> AND GROWING</div>
+      </div>
+
+      <div class="tools">
+        <label class="search-wrap"><span class="search-icon">⌕</span><input id="searchInput" type="search" placeholder="Search titles, authors, ideas…" autocomplete="off"><kbd>/</kbd></label>
+        <div class="filters" role="group" aria-label="Filter books">
+          <button class="filter active" data-filter="all">All books</button>
+          <button class="filter" data-filter="stoicism">Stoicism</button>
+          <button class="filter" data-filter="existentialism">Existentialism</button>
+          <button class="filter" data-filter="classics">Classics</button>
+        </div>
+      </div>
+
+      <div class="book-grid" id="bookGrid" aria-live="polite"></div>
+      <div class="empty-state" id="emptyState" hidden>No books found. Try another search.</div>
+      <div class="library-foot"><span>01 — 05</span><span>MORE BOOKS, MORE PERSPECTIVES. ALWAYS OPEN.</span></div>
+    </section>
+
+    <section class="reading-note" id="about">
+      <div class="reading-symbol">¶</div>
+      <div><div class="eyebrow">A NOTE ON READING</div><h2>Take your time.<br><em>Question everything.</em></h2></div>
+      <p>Philosophy isn't about collecting quotes. It's about examining ideas, challenging your assumptions, and deciding what you believe. Start with a few pages. Leave with better questions.</p>
+    </section>
+  </main>
+
+  <footer><a class="brand footer-brand" href="#"><span class="brand-mark">T.</span><span>THE THINKING ROOM</span></a><span>AN OPEN SHELF FOR CURIOUS MINDS</span><span>© 2026</span></footer>
+
+  <dialog id="bookDialog" class="book-dialog">
+    <button class="dialog-close" id="dialogClose" aria-label="Close">×</button>
+    <div class="dialog-kicker">FROM THE LIBRARY</div>
+    <div class="dialog-layout">
+      <div class="cover dialog-cover" id="dialogCover"></div>
+      <div class="dialog-info"><div class="dialog-category" id="dialogCategory"></div><h2 id="dialogTitle"></h2><div class="dialog-author" id="dialogAuthor"></div><p id="dialogDescription"></p><div class="availability" id="dialogAvailability"></div><a class="read-button" id="readButton" target="_blank" rel="noopener">Read book <span>↗</span></a><button class="save-button" id="dialogSave">＋ Save to my list</button><p class="copyright-note" id="copyrightNote"></p></div>
+    </div>
+  </dialog>
+  <script src="app.js"></script>
+</body>
+</html>
