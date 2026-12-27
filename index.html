@@ -53,6 +53,8 @@
         </div>
       </div>
 
+      <section class="continue-section" id="continueSection" hidden><div class="continue-heading"><div><div class="eyebrow">PICK UP WHERE YOU LEFT OFF</div><h2>Continue <em>reading.</em></h2></div><span>YOUR RECENT BOOKS</span></div><div class="continue-row" id="continueRow"></div></section>
+
       <div class="book-grid" id="bookGrid" aria-live="polite"></div>
       <div class="empty-state" id="emptyState" hidden>No books found. Try another search.</div>
       <div class="library-foot"><span>01 — 05</span><span>MORE BOOKS, MORE PERSPECTIVES. ALWAYS OPEN.</span></div>
@@ -75,6 +77,7 @@
       <div class="dialog-info"><div class="dialog-category" id="dialogCategory"></div><h2 id="dialogTitle"></h2><div class="dialog-author" id="dialogAuthor"></div><p id="dialogDescription"></p><div class="availability" id="dialogAvailability"></div><a class="read-button" id="readButton" target="_blank" rel="noopener">Read book <span>↗</span></a><button class="save-button" id="dialogSave">＋ Save to my list</button><p class="copyright-note" id="copyrightNote"></p></div>
     </div>
   </dialog>
+<dialog id="readerDialog" class="reader-dialog"><div class="reader-top"><button id="readerClose" class="reader-back">← <span>Library</span></button><div class="reader-book-heading"><strong id="readerTitle">Book title</strong><small id="readerAuthor"></small></div><div class="reader-status" id="readerStatus">0% read</div></div><div class="reader-progress-track"><i id="readerProgress"></i></div><div class="reader-content" id="readerContent"><article class="reader-page" id="readerText"></article></div><div class="reader-controls"><button id="readerPrev" disabled>← Previous</button><span id="readerPageLabel">— / —</span><button id="readerNext">Next →</button></div></dialog>
   <script src="app.js"></script>
 </body>
 </html>
