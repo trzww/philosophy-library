@@ -104,3 +104,13 @@ footer{padding:32px 8%}
 /* Reader pagination: one fixed, readable line per text row. */
 .reader-page .reader-line{display:block;margin:0 0 .42em;line-height:1.9;overflow-wrap:anywhere}
 @media(max-width:600px){.reader-page .reader-line{line-height:1.85;margin-bottom:.38em}}
+
+
+/* Quiet editorial underlines for selected passages in the public-domain texts. */
+.reader-line .thought-underline{
+  text-decoration-line:underline;
+  text-decoration-color:#c6a56a;
+  text-decoration-thickness:1.5px;
+  text-underline-offset:4px;
+  text-decoration-skip-ink:auto;
+}
