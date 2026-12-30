@@ -18,13 +18,90 @@ function openBook(id){activeBook=books.find(b=>b.id===id);if(!activeBook)return;
 function openBookCache(){return new Promise((resolve,reject)=>{const req=indexedDB.open("thinking-room-books",1);req.onupgradeneeded=()=>req.result.createObjectStore("texts");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 async function getCachedText(id){const db=await openBookCache();return new Promise((resolve,reject)=>{const tx=db.transaction("texts","readonly"),req=tx.objectStore("texts").get(id);req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)})}
 async function saveCachedText(id,text){const db=await openBookCache();return new Promise((resolve,reject)=>{const tx=db.transaction("texts","readwrite");tx.objectStore("texts").put(text,id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)})}
-function parseBook(raw){raw=String(raw||"").replace(/\r/g,"");const start=raw.search(/\*\*\* START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[^\n]*\*\*\*/i);if(start>=0){const lineEnd=raw.indexOf("\n",start);raw=lineEnd>=0?raw.slice(lineEnd+1):raw.slice(start)}const end=raw.search(/\*\*\* END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK/i);if(end>=0)raw=raw.slice(0,end);raw=raw.trim();const paras=raw.split(/\n\s*\n/).map(x=>x.replace(/\n/g," ").replace(/\s+/g," ").trim()).filter(Boolean);const pages=[];let part=[],size=0;for(const p of paras){if(size+p.length>2800&&part.length){pages.push(part);part=[];size=0}part.push(p);size+=p.length}if(part.length)pages.push(part);return pages.length?pages:[[raw]]}
-async function startReading(book){if(book.unavailable)return;$("#readerTitle").textContent=book.title;$("#readerAuthor").textContent=book.author;$("#readerStatus").textContent="Opening…";$("#readerText").innerHTML="";$("#readerDialog").showModal();let old=progress[book.id]||{};recent=[book.id].concat(recent.filter(x=>x!==book.id));progress[book.id]=Object.assign({},old,{lastOpened:Date.now()});persist();recentShelf();try{let raw=await getCachedText(book.id);if(!raw){$("#readerStatus").textContent="Downloading for offline reading…";let res=await fetch(book.url);if(!res.ok)throw Error("Network unavailable");raw=await res.text();await saveCachedText(book.id,raw)}pagesByBook[book.id]=parseBook(raw);readerBook=book;page=Math.min(old.page||0,pagesByBook[book.id].length-1);showPage();requestAnimationFrame(()=>{const sc=$("#readerContent");sc.scrollTop=Math.max(0,old.scrollTop||0);saveReadingPosition()});$("#readerStatus").textContent=Math.round((page+1)/pagesByBook[book.id].length*100)+"% read · Saved offline"}catch(e){$("#readerText").innerHTML="<p>This book isn't downloaded yet. Connect to the internet once, open the book, and it will be saved for offline reading.</p>";$("#readerStatus").textContent="Offline copy not available"}}
-
-function saveReadingPosition(){if(!readerBook||!pagesByBook[readerBook.id])return;const sc=$("#readerContent");progress[readerBook.id]=Object.assign({},progress[readerBook.id]||{},{page:page,total:pagesByBook[readerBook.id].length,scrollTop:sc.scrollTop,lastOpened:Date.now()});persist();recentShelf()}\nlet readingSaveTimer=null;$("#readerContent").addEventListener("scroll",()=>{if(!readerBook||!$("#readerDialog").open)return;clearTimeout(readingSaveTimer);readingSaveTimer=setTimeout(saveReadingPosition,180)});\nfunction showPage(){let pgs=pagesByBook[readerBook.id],parts=pgs[page]||[];$("#readerText").innerHTML=parts.map(p=>/^(BOOK [IVXLC]+\.?|CHAPTER [IVXLC0-9]+\.?|[A-Z][A-Z\s:—-]{5,})$/.test(p)&&p.length<90?"<h2>"+p+"</h2>":"<p>"+p+"</p>").join("");let pct=Math.round((page+1)/pgs.length*100);$("#readerProgress").style.width=pct+"%";$("#readerPageLabel").textContent=(page+1)+" / "+pgs.length;$("#readerStatus").textContent=pct+"% read";$("#readerPrev").disabled=page===0;$("#readerNext").disabled=page===pgs.length-1;progress[readerBook.id]=Object.assign({},progress[readerBook.id]||{},{page:page,total:pgs.length,lastOpened:Date.now()});persist();recentShelf();$("#readerContent").scrollTop=0}
+function parseBook(raw){
+ raw=String(raw||"").replace(/\r/g,"");
+ const start=raw.search(/\*\*\* START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK[^\n]*\*\*\*/i);
+ if(start>=0){const lineEnd=raw.indexOf("\n",start);raw=lineEnd>=0?raw.slice(lineEnd+1):raw.slice(start)}
+ const end=raw.search(/\*\*\* END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK/i);
+ if(end>=0)raw=raw.slice(0,end);
+ raw=raw.trim();
+ const maxChars=76, linesPerPage=22, lines=[];
+ const paragraphs=raw.split(/\n\s*\n/).map(x=>x.replace(/\n/g," ").replace(/\s+/g," ").trim()).filter(Boolean);
+ for(const paragraph of paragraphs){
+  let line="";
+  for(const word of paragraph.split(" ")){
+   if(!line){line=word;continue}
+   if((line+" "+word).length<=maxChars)line+=" "+word;
+   else{lines.push(line);line=word}
+  }
+  if(line)lines.push(line);
+ }
+ const pages=[];
+ for(let i=0;i<lines.length;i+=linesPerPage)pages.push(lines.slice(i,i+linesPerPage));
+ return pages.length?pages:[["Text unavailable."]];
+}
+function saveReadingPosition(){
+ if(!readerBook||!pagesByBook[readerBook.id])return;
+ const sc=$("#readerContent"),first=$("#readerText .reader-line");
+ const style=first?getComputedStyle(first):null;
+ const step=first?(first.getBoundingClientRect().height+parseFloat(style.marginBottom||0)):1;
+ const line=step>0?Math.max(0,Math.min(pagesByBook[readerBook.id][page].length-1,Math.floor(sc.scrollTop/step))):0;
+ progress[readerBook.id]=Object.assign({},progress[readerBook.id]||{},{page,line,scrollTop:sc.scrollTop,total:pagesByBook[readerBook.id].length,lastOpened:Date.now()});
+ persist();recentShelf();
+}
+let readingSaveTimer=null;
+$("#readerContent").addEventListener("scroll",()=>{
+ if(!readerBook||!$("#readerDialog").open)return;
+ clearTimeout(readingSaveTimer);readingSaveTimer=setTimeout(saveReadingPosition,120);
+});
+function showPage(restoreLine=0){
+ const pgs=pagesByBook[readerBook.id],lines=pgs[page]||[];
+ $("#readerText").innerHTML=lines.map(line=>'<p class="reader-line">'+line.replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]))+'</p>').join("");
+ const pct=Math.round((page+1)/pgs.length*100);
+ $("#readerProgress").style.width=pct+"%";
+ $("#readerPageLabel").textContent=(page+1)+" / "+pgs.length;
+ $("#readerStatus").textContent=pct+"% read · "+lines.length+" lines";
+ $("#readerPrev").disabled=page===0;
+ $("#readerNext").disabled=page===pgs.length-1;
+ $("#readerContent").scrollTop=0;
+ requestAnimationFrame(()=>{
+  const first=$("#readerText .reader-line");
+  if(first){
+   const step=first.getBoundingClientRect().height+parseFloat(getComputedStyle(first).marginBottom||0);
+   $("#readerContent").scrollTop=Math.max(0,restoreLine)*step;
+  }
+  saveReadingPosition();
+ });
+}
+async function startReading(book){
+ if(book.unavailable)return;
+ $("#readerTitle").textContent=book.title;$("#readerAuthor").textContent=book.author;
+ $("#readerStatus").textContent="Opening…";$("#readerText").innerHTML="";
+ $("#readerDialog").showModal();
+ const old=progress[book.id]||{};
+ recent=[book.id].concat(recent.filter(x=>x!==book.id));
+ progress[book.id]=Object.assign({},old,{lastOpened:Date.now()});
+ persist();recentShelf();
+ try{
+  let raw=await getCachedText(book.id);
+  if(!raw){
+   $("#readerStatus").textContent="Downloading for offline reading…";
+   const res=await fetch(book.url);
+   if(!res.ok)throw Error("Network unavailable");
+   raw=await res.text();await saveCachedText(book.id,raw);
+  }
+  pagesByBook[book.id]=parseBook(raw);readerBook=book;
+  page=Math.max(0,Math.min(Number(old.page)||0,pagesByBook[book.id].length-1));
+  showPage(Number(old.line)||0);
+  $("#readerStatus").textContent=Math.round((page+1)/pagesByBook[book.id].length*100)+"% read · Saved offline";
+ }catch(e){
+  $("#readerText").innerHTML="<p>This book couldn't be loaded. Connect to the internet and try again.</p>";
+  $("#readerStatus").textContent="Book unavailable";
+ }
+}
 grid.addEventListener("click",e=>{let c=e.target.closest(".book-card");if(c)openBook(c.dataset.id)});grid.addEventListener("keydown",e=>{let c=e.target.closest(".book-card");if(c&&(e.key==="Enter"||e.key===" ")){e.preventDefault();openBook(c.dataset.id)}});
 $("#continueRow").addEventListener("click",e=>{let c=e.target.closest(".continue-card");if(c)startReading(books.find(b=>b.id===c.dataset.id))});$("#readButton").addEventListener("click",()=>{if(activeBook){dialog.close();startReading(activeBook)}});
-$("#readerPrev").addEventListener("click",()=>{if(page>0){page--;showPage()}});$("#readerNext").addEventListener("click",()=>{if(readerBook&&page<pagesByBook[readerBook.id].length-1){page++;showPage()}});
+$("#readerPrev").addEventListener("click",()=>{if(page>0){page--;showPage(0)}});$("#readerNext").addEventListener("click",()=>{if(readerBook&&page<pagesByBook[readerBook.id].length-1){page++;showPage(0)}});
 $("#readerClose").addEventListener("click",()=>{saveReadingPosition();$("#readerDialog").close();recentShelf()});$("#readerDialog").addEventListener("click",e=>{if(e.target===$("#readerDialog")){saveReadingPosition();$("#readerDialog").close()}});$("#readerDialog").addEventListener("close",saveReadingPosition);
 $("#dialogSave").addEventListener("click",()=>{if(!activeBook)return;saved=saved.includes(activeBook.id)?saved.filter(x=>x!==activeBook.id):saved.concat(activeBook.id);try{localStorage.setItem("thinking-room-saved",JSON.stringify(saved))}catch{}updateSave();render()});
 $("#dialogClose").addEventListener("click",()=>dialog.close());dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close()});
