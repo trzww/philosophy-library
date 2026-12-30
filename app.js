@@ -4,6 +4,11 @@ const books=[
 {id:"problems",title:"The Problems of Philosophy",author:"Bertrand Russell",category:"Epistemology",tag:"classics",year:"1912",symbol:"◇",cover:"#28343a",ink:"#dce4df",description:"A clear introduction to appearance and reality, knowledge, truth, and the limits of certainty.",url:"https://raw.githubusercontent.com/GITenberg/The-Problems-of-Philosophy_5827/master/5827.txt"},
 {id:"sophies-world",title:"Sophie's World",author:"Jostein Gaarder",category:"Philosophy & fiction",tag:"classics",year:"1991",symbol:"∞",cover:"#34304a",ink:"#e0d9ee",description:"A novel that introduces the history of philosophy through a mysterious course sent to a teenager.",unavailable:true},
 {id:"stranger",title:"The Stranger",author:"Albert Camus",category:"Existentialism",tag:"existentialism",year:"1942",symbol:"☼",cover:"#514034",ink:"#f0dfc8",description:"A spare, unsettling novel about alienation, social expectations, meaning, and the absurd.",unavailable:true}];
+const notablePassages={
+ meditations:["within is the","springing waters","cannot be forced","mind free from passions","true nature of things","live according to nature","unconquerable","best strength and vigour"],
+ republic:["most important part","character is being formed","kings are philosophers","philosophers are kings","eternal order","Divine image"],
+ problems:["appearance and reality","goods of the mind","value of philosophy is to be found","enlargement of the Self","desire for knowledge","uncertainty of philosophy","strangeness and wonder"]
+};
 const $=s=>document.querySelector(s),grid=$("#bookGrid"),search=$("#searchInput"),empty=$("#emptyState"),count=$("#visibleCount"),dialog=$("#bookDialog");
 let filter="all",showSaved=false,activeBook=null,saved=[],progress={},recent=[],pagesByBook={},readerBook=null,page=0;
 try{saved=JSON.parse(localStorage.getItem("thinking-room-saved")||"[]");if(!Array.isArray(saved))saved=[]}catch{saved=[]}
@@ -56,7 +61,14 @@ $("#readerContent").addEventListener("scroll",()=>{
 });
 function showPage(restoreLine=0){
  const pgs=pagesByBook[readerBook.id],lines=pgs[page]||[];
- $("#readerText").innerHTML=lines.map(line=>'<p class="reader-line">'+line.replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]))+'</p>').join("");
+ $("#readerText").innerHTML=lines.map(line=>{
+  const phrase=(notablePassages[readerBook.id]||[]).find(item=>line.toLowerCase().includes(item.toLowerCase()));
+  const escapeText=value=>value.replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+  if(!phrase)return '<p class="reader-line">'+escapeText(line)+'</p>';
+  const at=line.toLowerCase().indexOf(phrase.toLowerCase());
+  const marked=escapeText(line.slice(0,at))+'<span class="thought-underline">'+escapeText(line.slice(at,at+phrase.length))+'</span>'+escapeText(line.slice(at+phrase.length));
+  return '<p class="reader-line">'+marked+'</p>';
+ }).join("");
  const pct=Math.round((page+1)/pgs.length*100);
  $("#readerProgress").style.width=pct+"%";
  $("#readerPageLabel").textContent=(page+1)+" / "+pgs.length;
