@@ -100,3 +100,7 @@ footer{padding:32px 8%}
  .reader-page{font-size:17px;line-height:1.9}
 }
 @media(max-width:380px){.hero{min-height:590px}.hero h1{font-size:53px}.hero-feature{right:18px;width:170px}.book-card{padding:5px}.card-title{font-size:15px}}
+
+/* Reader pagination: one fixed, readable line per text row. */
+.reader-page .reader-line{display:block;margin:0 0 .42em;line-height:1.9;overflow-wrap:anywhere}
+@media(max-width:600px){.reader-page .reader-line{line-height:1.85;margin-bottom:.38em}}
