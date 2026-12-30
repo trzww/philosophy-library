@@ -25,7 +25,7 @@ function parseBook(raw){
  const end=raw.search(/\*\*\* END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK/i);
  if(end>=0)raw=raw.slice(0,end);
  raw=raw.trim();
- const maxChars=76, linesPerPage=22, lines=[];
+ const maxChars=window.innerWidth<=600?38:(window.innerWidth<=900?56:76), linesPerPage=22, lines=[];
  const paragraphs=raw.split(/\n\s*\n/).map(x=>x.replace(/\n/g," ").replace(/\s+/g," ").trim()).filter(Boolean);
  for(const paragraph of paragraphs){
   let line="";
